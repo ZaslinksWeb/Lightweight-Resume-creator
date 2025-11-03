@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ResumeGen — Single Page Resume Builder</title>
+
+  <!-- Inter font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg-1: #071124;
+      --bg-2: #041425;
+      --panel: rgba(255,255,255,0.02);
+      --muted: #9aa4b2;
+      --accent: #0077cc;
+      --paper: #ffffff;
+      --text: #0b1220;
+      --card-shadow: 0 6px 18px rgba(2,6,23,0.6);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;}
+    body{
+      background: linear-gradient(180deg,var(--bg-1) 0%, var(--bg-2) 100%);
+      color:var(--paper);
+      padding:20px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    .app{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:360px 1fr;gap:20px;align-items:start}
+    @media (max-width:980px){ .app{grid-template-columns:1fr} .preview-wrap{order:2} }
+
+    /* Sidebar controls */
+    .panel{
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      padding:18px;border-radius:12px;box-shadow:var(--card-shadow);
+      border: 1px solid rgba(255,255,255,0.03);
+    }
+    .panel h2{margin:0 0 12px;font-size:18px}
+    .field{margin-bottom:12px}
+    label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+    input[type=text], input[type=email], input[type=url], textarea, select{
+      width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);
+      background:transparent;color:var(--paper);outline:none;font-size:14px
+    }
+    textarea{min-height:64px;resize:vertical}
+    .row{display:flex;gap:8px}
+    .btn{
+      display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:10px;border:none;cursor:pointer;
+      background:var(--accent);color:white;font-weight:600
+    }
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    .small{font-size:13px;padding:6px 8px}
+    .muted{color:var(--muted);font-size:13px}
+    .accent{color:var(--accent)}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+    /* Preview area */
+    .preview-wrap{display:flex;justify-content:center;align-items:flex-start}
+    .resume{
+      width:8.5in;min-height:11in;background:var(--paper);color:var(--text);
+      padding:28px;border-radius:8px;box-shadow:0 6px 30px rgba(2,6,23,0.35);overflow:hidden;
+      transition:box-shadow .15s ease;
+    }
+    .r-header{display:flex;gap:18px;align-items:center}
+    .avatar{
+      width:96px;height:96px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#6dd);flex-shrink:0;
+      display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:24px;
+      overflow:hidden;
+    }
+    .avatar img{width:100%;height:100%;object-fit:cover;border-radius:12px;display:block}
+    .r-name{font-size:22px;font-weight:700}
+    .r-title{color:var(--muted);font-size:14px;margin-top:6px}
+    .r-contact{margin-top:12px;color:var(--muted);font-size:13px}
+    .section{margin-top:18px}
+    .section h3{font-size:14px;margin:0 0 8px;border-left:4px solid var(--accent);padding-left:10px;color:var(--text)}
+    .item{margin-bottom:10px}
+    .meta{font-size:12px;color:var(--muted)}
+    .skills{display:flex;flex-wrap:wrap;gap:8px}
+    .chip{background:rgba(7,136,204,0.08);color:var(--accent);padding:6px 8px;border-radius:8px;font-size:12px}
+
+    /* small utility */
+    .small-muted{font-size:12px;color:var(--muted)}
+    .muted-ghost{color:rgba(11,18,32,0.6);font-size:12px}
+
+    /* print */
+    @media print{
+      body{background:white}
+      .panel{display:none}
+      .resume{box-shadow:none;margin:0;border-radius:0}
+    }
+
+    /* compact for small screens */
+    @media (max-width:600px){
+      .resume{width:100%;padding:18px}
+      .r-header{gap:12px}
+      .avatar{width:72px;height:72px;font-size:18px}
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" role="application" aria-label="Resume builder app">
+    <aside class="panel" id="controls" aria-label="Controls">
+      <h2>ResumeGen</h2>
+
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" type="text" placeholder="Jane Doe" />
+      </div>
+
+      <div class="field">
+        <label for="title">Title / Headline</label>
+        <input id="title" type="text" placeholder="Product Designer — UX, Research" />
+      </div>
+
+      <div class="field">
+        <label for="contact">Contact (Email • Phone • City / URL)</label>
+        <input id="contact" type="text" placeholder="jane@domain.com • +44 7700 900123 • London" />
+      </div>
+
+      <div class="field">
+        <label for="summary">Summary</label>
+        <textarea id="summary" placeholder="Short professional summary..."></textarea>
+      </div>
+
+      <div class="field">
+        <label for="skills">Skills (comma separated)</label>
+        <input id="skills" type="text" placeholder="Figma, Research, HTML, CSS, JS" />
+      </div>
+
+      <div class="field">
+        <label>Experience</label>
+        <div id="exp-list" aria-live="polite"></div>
+        <div style="margin-top:8px" class="row">
+          <button class="btn small" id="add-exp" type="button">+ Add Experience</button>
+          <button class="btn ghost small" id="load-sample" type="button">Load sample</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="education">Education</label>
+        <input id="education" type="text" placeholder="BSc in Computer Science — University" />
+      </div>
+
+      <div class="field">
+        <label for="avatar-file">Avatar (optional)</label>
+        <input id="avatar-file" type="file" accept="image/*" />
+        <div class="muted small-muted" style="margin-top:6px">Or leave empty for initials avatar.</div>
+      </div>
+
+      <div class="field">
+        <label for="color">Accent color</label>
+        <input id="color" type="color" value="#0077cc" style="width:100%;height:40px;padding:0;border-radius:8px;border:none" />
+      </div>
+
+      <div class="controls" style="margin-top:8px">
+        <button class="btn" id="download-pdf" type="button">Download PDF</button>
+        <button class="btn ghost" id="export-json" type="button">Export JSON</button>
+        <button class="btn ghost" id="import-json" type="button">Import JSON</button>
+        <button class="btn ghost" id="reset-btn" type="button">Reset</button>
+      </div>
+
+      <p class="small-muted" style="margin-top:12px">Tip: For best PDF results, use the Save as PDF / Print dialog after clicking Download PDF. Portrait A4 or Letter works well.</p>
+      <input id="import-file" type="file" accept="application/json" style="display:none">
+    </aside>
+
+    <main class="preview-wrap" aria-live="polite">
+      <article class="resume" id="resume" role="document">
+        <div class="r-header">
+          <div class="avatar" id="avatar">JD</div>
+          <div style="flex:1;min-width:0">
+            <div class="r-name" id="r-name">Jane Doe</div>
+            <div class="r-title" id="r-title">Product Designer</div>
+            <div class="r-contact" id="r-contact">jane@domain.com • +44 7700 900123 • London • janedoe.me</div>
+          </div>
+        </div>
+
+        <div class="section" id="sec-summary">
+          <h3>Summary</h3>
+          <div id="r-summary">Versatile product designer with experience building user-centered apps. Comfortable across research, prototyping and handoff to engineering.</div>
+        </div>
+
+        <div class="section" id="sec-experience">
+          <h3>Experience</h3>
+          <div id="r-experience"></div>
+        </div>
+
+        <div class="section" id="sec-education">
+          <h3>Education</h3>
+          <div id="r-education">BSc — University</div>
+        </div>
+
+        <div class="section" id="sec-skills">
+          <h3>Skills</h3>
+          <div class="skills" id="r-skills"></div>
+        </div>
+      </article>
+    </main>
+  </div>
+
+  <!-- html2pdf (for download). Using CDN for convenience. -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" integrity="sha512-YcsIPbXQy3qj0x6YzE3h5mK9m5eQ4Vb+5c4i3hG4bq0qf+Y7s7m9m6d1w6tWjz2m8XQ4J6gk4e2K7x8y2NQxQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+  <script>
+    /*****************************************************************
+     * ResumeGen - single file app (cleaned & corrected)
+     * - safe DOM updates (no injecting user HTML)
+     * - delegated event handling for experience
+     * - autosave to localStorage
+     * - avatar upload (data URL)
+     * - html2pdf-based PDF export
+     *****************************************************************/
+
+    // ---- state and default
+    const DEFAULT_STATE = {
+      name: 'Jane Doe',
+      title: 'Product Designer',
+      contact: 'jane@domain.com • +44 7700 900123 • London • janedoe.me',
+      summary: 'Versatile product designer with experience building user-centered apps. Comfortable across research, prototyping and handoff to engineering.',
+      skills: ['Figma','UX Research','Prototyping'],
+      experience: [
+        { role: 'Senior Product Designer', org: 'Acme Co', period:'2021 — Present', desc:'Lead design for core product, shipped features used by 2M+ users.' }
+      ],
+      education: 'BSc — University of Somewhere',
+      color: '#0077cc',
+      avatarDataUrl: '' // will hold data URL if an image is uploaded
+    };
+
+    let state = loadState() || structuredClone(DEFAULT_STATE);
+
+    // DOM refs
+    const els = {
+      // inputs
+      name: document.getElementById('name'),
+      title: document.getElementById('title'),
+      contact: document.getElementById('contact'),
+      summary: document.getElementById('summary'),
+      skills: document.getElementById('skills'),
+      education: document.getElementById('education'),
+      color: document.getElementById('color'),
+      addExpBtn: document.getElementById('add-exp'),
+      loadSampleBtn: document.getElementById('load-sample'),
+      expList: document.getElementById('exp-list'),
+      avatarFile: document.getElementById('avatar-file'),
+      downloadPdf: document.getElementById('download-pdf'),
+      exportJson: document.getElementById('export-json'),
+      importJson: document.getElementById('import-json'),
+      resetBtn: document.getElementById('reset-btn'),
+      importFile: document.getElementById('import-file')
+    };
+
+    const r = {
+      name: document.getElementById('r-name'),
+      title: document.getElementById('r-title'),
+      contact: document.getElementById('r-contact'),
+      summary: document.getElementById('r-summary'),
+      skills: document.getElementById('r-skills'),
+      experience: document.getElementById('r-experience'),
+      education: document.getElementById('r-education'),
+      avatar: document.getElementById('avatar'),
+      resume: document.getElementById('resume')
+    };
+
+    // Debounce helper
+    function debounce(fn, wait=350){
+      let t;
+      return (...args) => { clearTimeout(t); t = setTimeout(()=>fn(...args), wait); };
+    }
+
+    // autosave (debounced)
+    const saveDebounced = debounce(()=>{ try{ localStorage.setItem('resumegen_state_v1', JSON.stringify(state)); }catch(e){} }, 400);
+
+    // initial render & wiring
+    function init(){
+      // populate inputs
+      els.name.value = state.name || '';
+      els.title.value = state.title || '';
+      els.contact.value = state.contact || '';
+      els.summary.value = state.summary || '';
+      els.skills.value = (state.skills || []).join(', ');
+      els.education.value = state.education || '';
+      els.color.value = state.color || '#0077cc';
+
+      updateAccent(state.color || '#0077cc');
+      renderPreview();
+      renderExpControls();
+
+      // wire inputs
+      els.name.addEventListener('input', e => { state.name = e.target.value; renderPreview(); saveDebounced(); });
+      els.title.addEventListener('input', e => { state.title = e.target.value; renderPreview(); saveDebounced(); });
+      els.contact.addEventListener('input', e => { state.contact = e.target.value; renderPreview(); saveDebounced(); });
+      els.summary.addEventListener('input', e => { state.summary = e.target.value; renderPreview(); saveDebounced(); });
+      els.skills.addEventListener('input', e => { state.skills = e.target.value.split(',').map(s=>s.trim()).filter(Boolean); renderPreview(); saveDebounced(); });
+      els.education.addEventListener('input', e => { state.education = e.target.value; renderPreview(); saveDebounced(); });
+      els.color.addEventListener('input', e => { state.color = e.target.value; updateAccent(e.target.value); saveDebounced(); });
+
+      // experience actions
+      els.addExpBtn.addEventListener('click', () => { addEmptyExp(); saveDebounced(); });
+      els.loadSampleBtn.addEventListener('click', () => { loadSample(); saveDebounced(); });
+
+      // delegated exp-list input/change/remove
+      els.expList.addEventListener('input', (ev) => {
+        const target = ev.target;
+        const idx = Number(target.closest('.exp-row')?.dataset.index);
+        if (!Number.isFinite(idx)) return;
+        if (target.matches('.exp-role')) state.experience[idx].role = target.value;
+        if (target.matches('.exp-org')) state.experience[idx].org = target.value;
+        if (target.matches('.exp-period')) state.experience[idx].period = target.value;
+        if (target.matches('.exp-desc')) state.experience[idx].desc = target.value;
+        renderPreview(); saveDebounced();
+      });
+
+      els.expList.addEventListener('click', (ev) => {
+        const target = ev.target;
+        if (target.matches('.exp-remove')){
+          const idx = Number(target.closest('.exp-row').dataset.index);
+          if (!Number.isFinite(idx)) return;
+          state.experience.splice(idx,1);
+          renderExpControls();
+          renderPreview();
+          saveDebounced();
+        }
+      });
+
+      // avatar upload
+      els.avatarFile.addEventListener('change', (ev) => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          state.avatarDataUrl = reader.result;
+          renderPreview();
+          saveDebounced();
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // import/export/reset
+      els.exportJson.addEventListener('click', exportJSON);
+      els.importJson.addEventListener('click', ()=>els.importFile.click());
+      els.importFile.addEventListener('change', handleImportFile);
+      els.resetBtn.addEventListener('click', resetAll);
+
+      // PDF download
+      els.downloadPdf.addEventListener('click', downloadPDF);
+
+      // initial autosave if nothing stored
+      saveDebounced();
+    }
+
+    // load from localStorage if present
+    function loadState(){
+      try{
+        const raw = localStorage.getItem('resumegen_state_v1');
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        // sanitise minimal shape
+        parsed.skills = parsed.skills || [];
+        parsed.experience = parsed.experience || [];
+        return parsed;
+      } catch(e){ return null; }
+    }
+
+    // update accent color CSS variable and chips
+    function updateAccent(hex){
+      document.documentElement.style.setProperty('--accent', hex);
+      // update avatar gradient if no image
+      if (!state.avatarDataUrl){
+        const a = document.getElementById('avatar');
+        a.style.background = `linear-gradient(135deg, ${hex}, #6dd)`;
+      }
+      // update chip backgrounds (inline style for chips when regenerated)
+      document.querySelectorAll('.chip').forEach(ch => {
+        ch.style.background = hex ? `${hex}22` : 'rgba(7,136,204,0.08)';
+        ch.style.color = hex || 'var(--accent)';
+      });
+    }
+
+    // create experience controls safely (build elements)
+    function renderExpControls(){
+      els.expList.innerHTML = ''; // clear
+
+      state.experience.forEach((ex, idx) => {
+        const row = document.createElement('div');
+        row.className = 'exp-row';
+        row.dataset.index = idx;
+        row.style.border = '1px dashed rgba(255,255,255,0.04)';
+        row.style.padding = '10px';
+        row.style.borderRadius = '8px';
+        row.style.marginBottom = '8px';
+        row.style.background = 'transparent';
+
+        // role
+        const role = document.createElement('input');
+        role.className = 'exp-role';
+        role.placeholder = 'Role — e.g. Senior Designer';
+        role.value = ex.role || '';
+        role.style.width = '100%';
+        role.style.marginBottom = '6px';
+        role.style.padding = '8px';
+        role.style.borderRadius = '6px';
+        role.style.border = '1px solid rgba(255,255,255,0.04)';
+        role.style.background = 'transparent';
+        role.style.color = 'inherit';
+
+        // org
+        const org = document.createElement('input');
+        org.className = 'exp-org';
+        org.placeholder = 'Company';
+        org.value = ex.org || '';
+        org.style.width = '100%';
+        org.style.marginBottom = '6px';
+        org.style.padding = '8px';
+        org.style.borderRadius = '6px';
+        org.style.border = '1px solid rgba(255,255,255,0.04)';
+        org.style.background = 'transparent';
+        org.style.color = 'inherit';
+
+        const row2 = document.createElement('div');
+        row2.className = 'row';
+        row2.style.marginBottom = '6px';
+
+        const period = document.createElement('input');
+        period.className = 'exp-period';
+        period.placeholder = 'Dates';
+        period.value = ex.period || '';
+        period.style.flex = '1';
+        period.style.padding = '8px';
+        period.style.borderRadius = '6px';
+        period.style.border = '1px solid rgba(255,255,255,0.04)';
+        period.style.background = 'transparent';
+        period.style.color = 'inherit';
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn ghost small exp-remove';
+        removeBtn.textContent = 'Remove';
+        removeBtn.style.flex = '0 0 auto';
+
+        row2.appendChild(period);
+        row2.appendChild(removeBtn);
+
+        const desc = document.createElement('textarea');
+        desc.className = 'exp-desc';
+        desc.placeholder = 'Description';
+        desc.value = ex.desc || '';
+        desc.style.width = '100%';
+        desc.style.marginTop = '6px';
+        desc.style.padding = '8px';
+        desc.style.borderRadius = '6px';
+        desc.style.border = '1px solid rgba(255,255,255,0.04)';
+        desc.style.background = 'transparent';
+        desc.style.color = 'inherit';
+
+        row.appendChild(role);
+        row.appendChild(org);
+        row.appendChild(row2);
+        row.appendChild(desc);
+
+        els.expList.appendChild(row);
+      });
+
+      // if no entries, show a small hint
+      if (state.experience.length === 0){
+        const hint = document.createElement('div');
+        hint.className = 'muted small-muted';
+        hint.textContent = 'No experience added yet — click "Add Experience" to start.';
+        els.expList.appendChild(hint);
+      }
+    }
+
+    // add empty experience
+    function addEmptyExp(){
+      state.experience.push({ role:'', org:'', period:'', desc:'' });
+      renderExpControls();
+      renderPreview();
+    }
+
+    // sample data loader
+    function loadSample(){
+      state = {
+        name: 'Alex Martin',
+        title: 'Senior Frontend Engineer',
+        contact: 'alex@domain.com • +44 7900 123456 • London • alexmartin.dev',
+        summary: 'Frontend engineer with 8+ years shipping performant, accessible web apps. Strong in JS, React, performance and design systems.',
+        skills: ['JavaScript','React','Accessibility','Performance','Testing'],
+        experience: [
+          { role:'Senior Frontend Engineer', org:'Nimbus Labs', period:'2022 — Present', desc:'Built a design system and migrated the app to a component-driven architecture; improved Lighthouse score.'},
+          { role:'Frontend Engineer', org:'Bright Apps', period:'2019 — 2022', desc:'Owned SPAs and optimized rendering costs across multiple products.'}
+        ],
+        education: 'MSc — Computer Science',
+        color: '#0077cc',
+        avatarDataUrl: ''
+      };
+      // update inputs and UI
+      els.name.value = state.name;
+      els.title.value = state.title;
+      els.contact.value = state.contact;
+      els.summary.value = state.summary;
+      els.skills.value = state.skills.join(', ');
+      els.education.value = state.education;
+      els.color.value = state.color;
+      updateAccent(state.color);
+      renderExpControls();
+      renderPreview();
+    }
+
+    // render the resume preview (safe DOM updates)
+    function renderPreview(){
+      r.name.textContent = state.name || 'Your name';
+      r.title.textContent = state.title || '';
+      r.contact.textContent = state.contact || '';
+      r.summary.textContent = state.summary || '';
+      r.education.textContent = state.education || '';
+
+      // avatar: if we have image, use it; otherwise initials
+      if (state.avatarDataUrl){
+        r.avatar.innerHTML = '';
+        const img = document.createElement('img');
+        img.src = state.avatarDataUrl;
+        img.alt = (state.name || 'Avatar');
+        r.avatar.appendChild(img);
+        r.avatar.style.background = '';
+      } else {
+        r.avatar.innerHTML = '';
+        const initials = (state.name || '').split(' ').map(s => s[0]).filter(Boolean).slice(0,2).join('').toUpperCase() || 'JD';
+        r.avatar.textContent = initials;
+        // ensure gradient uses accent
+        r.avatar.style.background = `linear-gradient(135deg, ${state.color||'#0077cc'}, #6dd)`;
+      }
+
+      // skills chips
+      r.skills.innerHTML = '';
+      (state.skills || []).forEach(s => {
+        const chip = document.createElement('div');
+        chip.className = 'chip';
+        chip.textContent = s;
+        // chip styling uses accent
+        chip.style.background = (state.color || '#0077cc') + '22';
+        chip.style.color = state.color || '#0077cc';
+        r.skills.appendChild(chip);
+      });
+
+      // experience items
+      r.experience.innerHTML = '';
+      (state.experience || []).forEach(ex => {
+        const item = document.createElement('div');
+        item.className = 'item';
+
+        const h = document.createElement('div');
+        h.style.display = 'flex';
+        h.style.justifyContent = 'space-between';
+        h.style.flexWrap = 'wrap';
+        h.style.gap = '8px';
+        h.style.alignItems = 'baseline';
+
+        const left = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = ex.role || '';
+        left.appendChild(strong);
+        if (ex.org) {
+          const dash = document.createTextNode(' — ' + ex.org);
+          left.appendChild(dash);
+        }
+
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = ex.period || '';
+
+        h.appendChild(left);
+        h.appendChild(meta);
+
+        const desc = document.createElement('div');
+        desc.style.marginTop = '6px';
+        desc.textContent = ex.desc || '';
+
+        item.appendChild(h);
+        item.appendChild(desc);
+
+        r.experience.appendChild(item);
+      });
+    }
+
+    // Export JSON
+    function exportJSON(){
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'resume.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // Import JSON via file input
+    function handleImportFile(ev){
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          // minimal validation
+          if (typeof parsed !== 'object') throw new Error('Invalid JSON');
+          state = Object.assign({}, DEFAULT_STATE, parsed);
+          // apply to UI
+          els.name.value = state.name || '';
+          els.title.value = state.title || '';
+          els.contact.value = state.contact || '';
+          els.summary.value = state.summary || '';
+          els.skills.value = (state.skills || []).join(', ');
+          els.education.value = state.education || '';
+          els.color.value = state.color || '#0077cc';
+          updateAccent(state.color || '#0077cc');
+          renderExpControls();
+          renderPreview();
+          // store
+          try { localStorage.setItem('resumegen_state_v1', JSON.stringify(state)); } catch(e){}
+          alert('Imported successfully.');
+        } catch (err) {
+          alert('Failed to import JSON: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      // clear the input so same file can be picked again later if needed
+      ev.target.value = '';
+    }
+
+    // Reset
+    function resetAll(){
+      if (!confirm('Reset all fields to blank?')) return;
+      state = { ...structuredClone(DEFAULT_STATE), name:'', title:'', contact:'', summary:'', skills: [], experience: [], education:'', avatarDataUrl: '', color:'#0077cc' };
+      els.name.value = '';
+      els.title.value = '';
+      els.contact.value = '';
+      els.summary.value = '';
+      els.skills.value = '';
+      els.education.value = '';
+      els.color.value = '#0077cc';
+      state.color = '#0077cc';
+      updateAccent('#0077cc');
+      renderExpControls();
+      renderPreview();
+      try { localStorage.removeItem('resumegen_state_v1'); } catch(e){}
+    }
+
+    // PDF export using html2pdf
+    function downloadPDF(){
+      // adjust options for better results
+      const opt = {
+        margin: [0.4, 0.4, 0.4, 0.4], // in inches
+        filename: (state.name ? state.name.replace(/\s+/g,'_') : 'resume') + '.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+      };
+
+      // small visual feedback
+      const btn = els.downloadPdf;
+      btn.disabled = true;
+      btn.textContent = 'Preparing…';
+
+      // clone the resume node so we can tweak styles for print without affecting UI
+      const clone = r.resume.cloneNode(true);
+      // ensure fonts/colors are preserved; css variables handled since using same document
+      document.body.appendChild(clone);
+      clone.style.boxShadow = 'none';
+      clone.style.margin = '0 auto';
+      clone.style.width = '8.5in';
+      clone.style.border = 'none';
+
+      // call html2pdf
+      html2pdf().from(clone).set(opt).save()
+        .then(() => {
+          btn.disabled = false;
+          btn.textContent = 'Download PDF';
+          // remove clone
+          clone.remove();
+        })
+        .catch(err => {
+          btn.disabled = false;
+          btn.textContent = 'Download PDF';
+          clone.remove();
+          alert('Failed to generate PDF: ' + (err.message || err));
+        });
+    }
+
+    // init app
+    init();
+
+  </script>
+</body>
+</html>
